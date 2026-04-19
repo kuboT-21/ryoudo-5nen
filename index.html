@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日本の領土マスタークエスト</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            japan: {
+              red: '#EF4444',
+              dark: '#1e3a8a',
+              light: '#f8fafc',
+              sakura: '#fbcfe8'
+            }
+          },
+          animation: {
+            'bounce-slow': 'bounce 2s infinite',
+            'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 3s ease-in-out infinite',
+            'spin-slow': 'spin 8s linear infinite',
+          },
+          keyframes: {
+            slideInFromBottom: {
+              '0%': { transform: 'translateY(1rem)', opacity: '0' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            },
+            zoomIn: {
+              '0%': { transform: 'scale(0.9)', opacity: '0' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-10px)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .animate-in-slide-bottom {
+      animation: slideInFromBottom 0.3s ease-out forwards;
+    }
+    .animate-in-zoom {
+      animation: zoomIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans text-gray-800 antialiased bg-rose-50">
+
+  <!-- ==========================================
+       1. スタート画面
+       ========================================== -->
+  <div id="start-screen" class="min-h-screen bg-gradient-to-br from-rose-200 via-white to-rose-200 flex flex-col items-center justify-center p-4">
+    <div class="bg-white/95 backdrop-blur-sm p-8 rounded-[2rem] shadow-2xl max-w-lg w-full text-center border-4 border-rose-300 transform transition-all hover:scale-[1.02]">
+      <div class="flex justify-center mb-6 relative">
+        <i data-lucide="sun" class="text-rose-500 w-32 h-32 animate-spin-slow relative z-10"></i>
+        <i data-lucide="map" class="text-blue-500 w-16 h-16 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20"></i>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-black text-rose-600 mb-2 tracking-tight leading-tight">
+        日本の領土<br>マスタークエスト！
+      </h1>
+      <h2 class="text-xl md:text-2xl font-bold text-blue-800 mb-6">
+        〜国のはしっこを知ろう〜
+      </h2>
+      <div class="text-lg font-medium text-gray-600 mb-8 bg-rose-50 rounded-xl p-5 border border-rose-100">
+        <p class="mb-3">東西南北の端にある島や<br>海のおきまりを覚えているかな？</p>
+        <p class="text-rose-600 font-bold bg-white rounded-lg p-2 inline-block shadow-sm">
+          全20問から ランダムで10問 出題！
+        </p>
+      </div>
+      <button onclick="startGame()" class="group relative inline-flex items-center justify-center px-8 py-4 font-bold text-white bg-gradient-to-r from-rose-500 to-red-500 rounded-full shadow-lg hover:from-rose-600 hover:to-red-600 hover:shadow-rose-500/50 transition-all duration-200 text-xl w-full">
+        <i data-lucide="play" class="w-6 h-6 mr-2 group-hover:animate-pulse"></i>
+        クエスト・スタート！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       2. プレイ画面
+       ========================================== -->
+  <div id="play-screen" class="hidden min-h-screen bg-gradient-to-b from-rose-50 to-blue-50 flex-col items-center py-8 p-4">
+    
+    <!-- ヘッダー＆プログレスバー -->
+    <div class="w-full max-w-2xl flex justify-between items-center mb-6 bg-white/90 p-4 rounded-2xl shadow-sm border border-rose-100">
+      <div class="flex items-center font-bold text-rose-700 text-lg">
+        <i data-lucide="navigation" class="w-6 h-6 mr-2 text-blue-600"></i>
+        第 <span id="current-q-num" class="mx-1 text-2xl">1</span> 問 / 10
+      </div>
+      <div class="flex items-center font-bold text-yellow-600 bg-yellow-100 px-4 py-2 rounded-full">
+        <i data-lucide="star" class="w-5 h-5 mr-1 fill-current"></i>
+        スコア: <span id="score-display" class="ml-1 text-xl">0</span>
+      </div>
+    </div>
+
+    <div class="w-full max-w-2xl h-4 bg-white rounded-full mb-6 overflow-hidden shadow-inner border border-gray-200">
+      <div id="progress-bar" class="h-full bg-gradient-to-r from-rose-400 to-red-500 transition-all duration-500 ease-out" style="width: 0%;"></div>
+    </div>
+
+    <!-- 問題カード -->
+    <div class="bg-white w-full max-w-2xl rounded-[2rem] shadow-xl overflow-hidden border-b-8 border-rose-300">
+      <div class="p-6 md:p-8 flex flex-col items-center">
+        
+        <!-- アイコン表示エリア -->
+        <div id="quiz-icon" class="mb-4 w-full flex justify-center text-rose-500">
+          <i data-lucide="map" class="w-16 h-16 animate-float"></i>
+        </div>
+
+        <h2 id="question-text" class="text-xl md:text-2xl font-bold text-gray-800 mb-6 text-center leading-relaxed">
+          問題文がここに入ります
+        </h2>
+
+        <!-- ヒント機能 -->
+        <div id="hint-container" class="mb-6 w-full flex items-start gap-2 bg-yellow-50 text-yellow-800 p-4 rounded-xl text-sm md:text-base font-medium border border-yellow-200">
+          <i data-lucide="lightbulb" class="w-5 h-5 flex-shrink-0 text-yellow-500"></i>
+          <p>ヒント：<span id="hint-text"></span></p>
+        </div>
+
+        <!-- 選択肢グリッド -->
+        <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+          <!-- JSでボタンが生成されます -->
+        </div>
+      </div>
+
+      <!-- 解説と次へボタン -->
+      <div id="explanation-container" class="hidden bg-rose-50 p-6 md:p-8 animate-in-slide-bottom border-t border-rose-100">
+        <div id="judgement-label-container" class="flex flex-col items-center gap-3 mb-4">
+          <!-- JSで正解/不正解ラベルが入ります -->
+        </div>
+        <div class="text-center mb-6">
+          <p id="explanation-text" class="text-gray-800 font-bold text-lg leading-relaxed bg-white p-4 rounded-xl shadow-sm border border-rose-100">
+            解説文がここに入ります
+          </p>
+        </div>
+        <button onclick="nextQuestion()" class="flex items-center justify-center w-full px-6 py-4 font-bold text-white bg-blue-600 rounded-2xl shadow-lg hover:bg-blue-700 transition-colors text-lg">
+          <span id="next-btn-text">次の問題へ</span>
+          <i data-lucide="chevron-right" class="w-6 h-6 ml-1"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       3. 結果画面
+       ========================================== -->
+  <div id="result-screen" class="hidden min-h-screen bg-gradient-to-br from-rose-200 via-white to-rose-200 flex-col items-center justify-center p-4">
+    <div class="bg-white/95 backdrop-blur-sm p-8 rounded-[2rem] shadow-2xl max-w-lg w-full text-center border-4 border-rose-300 animate-in-zoom">
+      
+      <div class="flex justify-center mb-6 relative">
+        <div id="rank-icon-container">
+          <!-- JSでアイコンが入ります -->
+        </div>
+        <div id="perfect-stars" class="hidden">
+          <i data-lucide="star" class="absolute top-0 right-8 w-12 h-12 text-yellow-400 animate-bounce fill-current"></i>
+          <i data-lucide="star" class="absolute bottom-0 left-8 w-12 h-12 text-yellow-400 animate-bounce fill-current" style="animation-delay: 0.2s;"></i>
+        </div>
+      </div>
+
+      <h2 class="text-4xl font-black text-rose-700 mb-4">結果発表！</h2>
+      <div class="bg-rose-50 rounded-2xl p-6 mb-6 inline-block w-full border border-rose-200">
+        <p class="text-2xl font-bold text-gray-600 mb-2">10問中...</p>
+        <p class="text-6xl font-black text-rose-600"><span id="result-score">0</span><span class="text-3xl text-gray-500 ml-1">問正解</span></p>
+      </div>
+      <p id="result-message" class="text-2xl font-bold text-blue-700 mb-6 px-4">
+        メッセージがここに入ります
+      </p>
+      <div class="text-gray-600 font-medium mb-8 bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        日本の周りの海や島について、<br>地図帳でもう一度確認してみよう！
+      </div>
+      <button onclick="startGame()" class="flex items-center justify-center w-full px-8 py-4 font-bold text-white bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl shadow-lg hover:from-blue-600 hover:to-indigo-700 transition-colors text-xl">
+        <i data-lucide="refresh-cw" class="w-6 h-6 mr-2"></i>
+        もう一度挑戦する！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       JavaScript ロジック
+       ========================================== -->
+  <script>
+    // --- 1. クイズデータ定義 (20問) ---
+    const quizData = [
+      {
+        q: "日本の「最北端（一番北）」にある島の名前は？",
+        options: ["択捉島（えとろふとう）", "国後島（くなしりとう）", "色丹島（しこたんとう）", "与那国島（よなぐにじま）"],
+        answer: "択捉島（えとろふとう）",
+        hint: "北方領土（ほっぽうりょうど）の中で一番大きな島だよ。",
+        explanation: "大正解！日本の最北端の島は「択捉島」です。北海道の北東にあります。"
+      },
+      {
+        q: "日本の「最南端（一番南）」にある島の名前は？",
+        options: ["沖ノ鳥島（おきのとりしま）", "南鳥島（みなみとりしま）", "屋久島（やくしま）", "与那国島（よなぐにじま）"],
+        answer: "沖ノ鳥島（おきのとりしま）",
+        hint: "満潮（まんちょう）の時には、海に沈みそうになる小さな島だよ。",
+        explanation: "正解！最南端は「沖ノ鳥島」です。波で削られないようにコンクリートで守られています。"
+      },
+      {
+        q: "日本の「最東端（一番東）」にある島の名前は？",
+        options: ["南鳥島（みなみとりしま）", "沖ノ鳥島（おきのとりしま）", "択捉島（えとろふとう）", "小笠原諸島（おがさわらしょとう）"],
+        answer: "南鳥島（みなみとりしま）",
+        hint: "日本の中で、一番早く朝日がのぼる島だよ。",
+        explanation: "バッチリ！最東端は「南鳥島」です。三角形の形をしていて、気象庁の人などが働いています。"
+      },
+      {
+        q: "日本の「最西端（一番西）」にある島の名前は？",
+        options: ["与那国島（よなぐにじま）", "石垣島（いしがきじま）", "宮古島（みやこじま）", "沖縄本島（おきなわほんとう）"],
+        answer: "与那国島（よなぐにじま）",
+        hint: "沖縄県にある島だよ。",
+        explanation: "正解！最西端は「与那国島」です。日本で一番最後に夕日が沈む島です。"
+      },
+      {
+        q: "北海道の北東にある「北方領土（ほっぽうりょうど）」。択捉島、国後島、色丹島と、あと一つは？",
+        options: ["歯舞群島（はぼまいぐんとう）", "尖閣諸島（せんかくしょとう）", "千島列島（ちしまれっとう）", "小笠原諸島（おがさわらしょとう）"],
+        answer: "歯舞群島（はぼまいぐんとう）",
+        hint: "「群島」とつくように、小さな島がいくつか集まっているよ。",
+        explanation: "正解！北方領土は、択捉島、国後島、色丹島、歯舞群島の4つの島々のことです。"
+      },
+      {
+        q: "北方領土は日本固有の領土（昔から日本のもの）ですが、現在どこの国が不法に占拠（せんきょ）している？",
+        options: ["ロシア", "中国", "韓国", "アメリカ"],
+        answer: "ロシア",
+        hint: "世界で一番面積の大きい国だよ。",
+        explanation: "正解です。北方領土は、第二次世界大戦の終わりにソ連（今のロシア）が占領し、現在もロシアが不法に占拠しています。"
+      },
+      {
+        q: "日本の最南端「沖ノ鳥島」は、波で削られて消えてしまわないように何で囲って守っている？",
+        options: ["コンクリート", "ガラス", "木材", "プラスチック"],
+        answer: "コンクリート",
+        hint: "ビルや道路を作るときに使う、とても硬い材料だよ。",
+        explanation: "正解！島が海に沈んでしまうと、日本の「排他的経済水域（EEZ）」が狭くなってしまうため、コンクリートでしっかり守られています。"
+      },
+      {
+        q: "海にある資源（魚や石油など）を、その国だけが自由に使える範囲のことを「排他的経済水域」といいます。アルファベット3文字で何という？",
+        options: ["EEZ", "WHO", "GDP", "PTA"],
+        answer: "EEZ",
+        hint: "Exclusive Economic Zoneの頭文字だよ。",
+        explanation: "大正解！排他的経済水域は「EEZ」と呼ばれます。日本はこのEEZの面積が世界でもトップクラスに広い国です。"
+      },
+      {
+        q: "排他的経済水域（EEZ）は、海岸から最大で何海里（かいり）までの範囲と決められている？",
+        options: ["200海里（約370km）", "12海里（約22km）", "100海里（約185km）", "50海里（約90km）"],
+        answer: "200海里（約370km）",
+        hint: "100より大きい数字だよ。",
+        explanation: "正解！海岸から200海里（約370km）までの範囲がEEZです。この範囲の魚や海底の資源は、その国が優先して取ることができます。"
+      },
+      {
+        q: "その国の完全な領土と同じように扱われる海（ほかの国の船が勝手に入れない海）のことを「領海（りょうかい）」といいます。海岸から何海里まで？",
+        options: ["12海里（約22km）", "200海里（約370km）", "50海里（約90km）", "100海里（約185km）"],
+        answer: "12海里（約22km）",
+        hint: "EEZ（200海里）よりもずっと陸に近い、せまい範囲だよ。",
+        explanation: "正解！領海は海岸から12海里（約22km）の範囲です。この上空（領空）もその国のものです。"
+      },
+      {
+        q: "日本の領土である「竹島（たけしま）」は、現在どこの国が不法に占拠（せんきょ）している？",
+        options: ["韓国（かんこく）", "ロシア", "中国", "北朝鮮（きたちょうせん）"],
+        answer: "韓国（かんこく）",
+        hint: "日本海をはさんで、日本のおとなりにある国だよ。",
+        explanation: "正解。島根県にある竹島は日本の領土ですが、現在、韓国が不法に占拠しています。"
+      },
+      {
+        q: "沖縄県にある「尖閣諸島（せんかくしょとう）」は日本の領土ですが、どこの国が「自分たちのものだ」と主張している？",
+        options: ["中国", "ロシア", "韓国", "アメリカ"],
+        answer: "中国",
+        hint: "世界で2番目に人口が多い国だよ。",
+        explanation: "正解です。尖閣諸島は歴史的にも国際法上も日本の領土であり、日本が有効に支配していますが、中国などが独自の主張をしています。"
+      },
+      {
+        q: "日本の最西端「与那国島（よなぐにじま）」から、天気が良いと海のはるか向こうに見えるおとなりの地域（国）は？",
+        options: ["台湾（たいわん）", "フィリピン", "中国", "韓国"],
+        answer: "台湾（たいわん）",
+        hint: "与那国島から約110kmしか離れていないよ。",
+        explanation: "正解！与那国島は台湾にとても近く、年に数回、天気が良い日には台湾の山々を見ることができます。"
+      },
+      {
+        q: "日本の国土（陸地）の面積は、約何万平方キロメートル？",
+        options: ["約38万平方km", "約10万平方km", "約100万平方km", "約5万平方km"],
+        answer: "約38万平方km",
+        hint: "30と40の間の数字だよ。",
+        explanation: "正解！日本の面積は約38万平方kmで、世界で約60番目の広さです。"
+      },
+      {
+        q: "日本は海に囲まれた「島国」です。日本にはおよそいくつの島があると言われている？",
+        options: ["約1万4000", "約500", "約10万", "約50"],
+        answer: "約1万4000",
+        hint: "最近のコンピューターの計算で、1万以上あることがわかったよ。",
+        explanation: "バッチリ！長年「約6800」と言われてきましたが、最近のくわしい調査で「1万4125」の島があることがわかりました。"
+      },
+      {
+        q: "日本のいちばん南にある「沖ノ鳥島」と、いちばん東にある「南鳥島」。どちらも何県（何都）に入っている？",
+        options: ["東京都", "沖縄県", "鹿児島県", "北海道"],
+        answer: "東京都",
+        hint: "日本の首都と同じだよ。",
+        explanation: "すごい！実は、沖ノ鳥島も南鳥島も「東京都（小笠原村）」に属しているんだよ。"
+      },
+      {
+        q: "北方領土の４つの島の中で、いちばん面積が大きい島はどれ？",
+        options: ["択捉島（えとろふとう）", "国後島（くなしりとう）", "色丹島（しこたんとう）", "歯舞群島（はぼまいぐんとう）"],
+        answer: "択捉島（えとろふとう）",
+        hint: "日本の「最北端」の島でもあるよ。",
+        explanation: "正解！択捉島は北方領土の中で最も大きく、日本全体でも本州、北海道、九州、四国に次いで5番目に大きな島です。"
+      },
+      {
+        q: "領土（陸地）の広さでは世界で約60番目の日本ですが、海（EEZと領海を合わせた面積）の広さは世界で第何位くらい？",
+        options: ["第6位", "第30位", "第60位", "第1位"],
+        answer: "第6位",
+        hint: "島がたくさんあるので、まわりの海を合わせると世界トップクラスになるよ。",
+        explanation: "大正解！陸地は狭いですが、たくさんの島々のおかげで、日本の海の広さ（EEZと領海）は世界で第6位の広さを持っています。"
+      },
+      {
+        q: "国の主権（その国が自由にできる権利）がおよぶ範囲のことを何という？（領土・領海と、あと一つは？）",
+        options: ["領空（りょうくう）", "領土（りょうど）", "領水（りょうすい）", "領雲（りょううん）"],
+        answer: "領空（りょうくう）",
+        hint: "領土と領海の上にある「空」のことだよ。",
+        explanation: "正解！国の主権がおよぶ範囲は「領土（陸）」「領海（海）」「領空（空）」の3つから成り立っています。"
+      },
+      {
+        q: "北方領土の中で、北海道本島から一番距離が近い（約3.7km）のはどれ？",
+        options: ["歯舞群島（はぼまいぐんとう）", "択捉島（えとろふとう）", "国後島（くなしりとう）", "色丹島（しこたんとう）"],
+        answer: "歯舞群島（はぼまいぐんとう）",
+        hint: "北海道の根室（ねむろ）半島から肉眼でも見えるよ。",
+        explanation: "正解！歯舞群島の貝殻島（かいがらじま）は、北海道本島からわずか3.7kmの距離にあります。"
+      }
+    ];
+
+    // --- 2. 状態変数 ---
+    let sessionQuestions = [];
+    let currentQIndex = 0;
+    let score = 0;
+    let isAnswered = false;
+
+    // --- 音響設定 (Web Audio API) ---
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playCorrectSound() {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const gain1 = audioCtx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(880, t);
+      gain1.gain.setValueAtTime(0.3, t);
+      gain1.gain.exponentialRampToValueAtTime(0.01, t + 0.3);
+      osc1.connect(gain1);
+      gain1.connect(audioCtx.destination);
+      osc1.start(t);
+      osc1.stop(t + 0.3);
+
+      setTimeout(() => {
+        if (!audioCtx) return;
+        const t2 = audioCtx.currentTime;
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(1046.50, t2); // より高い音
+        gain2.gain.setValueAtTime(0.3, t2);
+        gain2.gain.exponentialRampToValueAtTime(0.01, t2 + 0.5);
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        osc2.start(t2);
+        osc2.stop(t2 + 0.5);
+      }, 150);
+    }
+
+    function playWrongSound() {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(150, t);
+      gain.gain.setValueAtTime(0.2, t);
+      gain.gain.exponentialRampToValueAtTime(0.01, t + 0.4);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.4);
+    }
+
+    // --- 3. アプリケーションロジック ---
+
+    lucide.createIcons();
+
+    function showScreen(screenId) {
+      const screens = ['start-screen', 'play-screen', 'result-screen'];
+      screens.forEach(id => {
+        const el = document.getElementById(id);
+        if (id === screenId) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+      lucide.createIcons();
+    }
+
+    function generateQuizSession() {
+      const shuffledData = [...quizData].sort(() => Math.random() - 0.5);
+      const selectedTargets = shuffledData.slice(0, 10);
+
+      return selectedTargets.map(q => {
+        const optionsWithInfo = q.options.map(opt => ({
+          text: opt,
+          isCorrect: opt === q.answer
+        }));
+        
+        return {
+          ...q,
+          shuffledOptions: optionsWithInfo.sort(() => Math.random() - 0.5)
+        };
+      });
+    }
+
+    function startGame() {
+      initAudio();
+      sessionQuestions = generateQuizSession();
+      currentQIndex = 0;
+      score = 0;
+      isAnswered = false;
+      
+      showScreen('play-screen');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      isAnswered = false;
+      const q = sessionQuestions[currentQIndex];
+      
+      document.getElementById('current-q-num').textContent = currentQIndex + 1;
+      document.getElementById('score-display').textContent = score;
+      document.getElementById('progress-bar').style.width = `${((currentQIndex) / sessionQuestions.length) * 100}%`;
+      
+      document.getElementById('question-text').textContent = q.q;
+      
+      const hintContainer = document.getElementById('hint-container');
+      if (q.hint) {
+        hintContainer.classList.remove('hidden');
+        document.getElementById('hint-text').textContent = q.hint;
+      } else {
+        hintContainer.classList.add('hidden');
+      }
+
+      document.getElementById('explanation-container').classList.add('hidden');
+
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+      
+      q.shuffledOptions.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.className = "relative w-full text-center p-4 rounded-2xl transition-all duration-200 text-lg md:text-xl font-bold bg-white text-blue-800 border-4 border-rose-200 hover:border-rose-400 hover:bg-rose-50 hover:-translate-y-1 shadow-sm hover:shadow-md";
+        btn.innerHTML = `<span>${opt.text}</span>`;
+        btn.onclick = () => handleAnswer(index);
+        container.appendChild(btn);
+      });
+
+      setTimeout(() => {
+        document.getElementById('progress-bar').style.width = `${((currentQIndex + 1) / sessionQuestions.length) * 100}%`;
+      }, 50);
+
+      lucide.createIcons();
+    }
+
+    function handleAnswer(selectedIndex) {
+      if (isAnswered) return;
+      isAnswered = true;
+      
+      const q = sessionQuestions[currentQIndex];
+      const isCorrect = q.shuffledOptions[selectedIndex].isCorrect;
+      
+      if (isCorrect) {
+        playCorrectSound();
+        score++;
+        document.getElementById('score-display').textContent = score;
+      } else {
+        playWrongSound();
+      }
+
+      document.getElementById('hint-container').classList.add('hidden');
+
+      const container = document.getElementById('options-container');
+      const buttons = container.querySelectorAll('button');
+      
+      buttons.forEach((btn, index) => {
+        btn.disabled = true;
+        const opt = q.shuffledOptions[index];
+        
+        btn.className = "relative w-full text-center p-4 rounded-2xl transition-all duration-200 text-lg md:text-xl font-bold border-4 ";
+        
+        if (opt.isCorrect) {
+          btn.className += "bg-green-100 border-green-500 text-green-800 scale-[1.03] shadow-lg z-10";
+          btn.innerHTML += `<i data-lucide="check-circle" class="absolute right-4 top-1/2 transform -translate-y-1/2 w-8 h-8 text-green-600"></i>`;
+        } else if (index === selectedIndex) {
+          btn.className += "bg-rose-100 border-rose-400 text-rose-600 opacity-80";
+          btn.innerHTML += `<i data-lucide="x-circle" class="absolute right-4 top-1/2 transform -translate-y-1/2 w-8 h-8 text-rose-500"></i>`;
+        } else {
+          btn.className += "bg-gray-50 border-gray-200 text-gray-400 opacity-60";
+        }
+      });
+
+      const expContainer = document.getElementById('explanation-container');
+      expContainer.classList.remove('hidden');
+      document.getElementById('explanation-text').textContent = q.explanation;
+      
+      const judgementContainer = document.getElementById('judgement-label-container');
+      if (isCorrect) {
+        judgementContainer.innerHTML = `
+          <div class="bg-green-500 text-white px-6 py-2 rounded-full font-black text-xl flex items-center shadow-lg animate-bounce-slow">
+            <i data-lucide="party-popper" class="w-6 h-6 mr-2"></i>大正解！！
+          </div>`;
+      } else {
+        judgementContainer.innerHTML = `
+          <div class="bg-rose-500 text-white px-6 py-2 rounded-full font-bold text-lg flex items-center shadow-md">
+            ざんねん！おしい！
+          </div>`;
+      }
+
+      const nextBtnText = (currentQIndex < sessionQuestions.length - 1) ? '次の問題へ' : '結果を見る';
+      document.getElementById('next-btn-text').textContent = nextBtnText;
+
+      lucide.createIcons();
+    }
+
+    function nextQuestion() {
+      if (currentQIndex < sessionQuestions.length - 1) {
+        currentQIndex++;
+        renderQuestion();
+      } else {
+        renderResult();
+      }
+    }
+
+    function renderResult() {
+      showScreen('result-screen');
+      
+      document.getElementById('result-score').textContent = score;
+      
+      let rankMessage = "";
+      let iconName = "award";
+      let iconColorClass = "";
+      let iconSize = "w-32 h-32";
+      
+      if (score === 10) {
+        rankMessage = "パーフェクト！日本の領土マスターだ！";
+        iconName = "crown";
+        iconColorClass = "text-yellow-400 drop-shadow-lg";
+        document.getElementById('perfect-stars').classList.remove('hidden');
+      } else if (score >= 8) {
+        rankMessage = "すごい！島や海のことによく知っているね！";
+        iconName = "medal";
+        iconColorClass = "text-yellow-300";
+        document.getElementById('perfect-stars').classList.add('hidden');
+      } else if (score >= 5) {
+        rankMessage = "よくがんばったね！もっと覚えよう！";
+        iconName = "thumbs-up";
+        iconColorClass = "text-rose-400";
+        document.getElementById('perfect-stars').classList.add('hidden');
+      } else {
+        rankMessage = "ナイスチャレンジ！もう一度やってみよう！";
+        iconName = "map";
+        iconColorClass = "text-blue-400";
+        document.getElementById('perfect-stars').classList.add('hidden');
+      }
+      
+      document.getElementById('result-message').textContent = rankMessage;
+      
+      const rankIconContainer = document.getElementById('rank-icon-container');
+      rankIconContainer.innerHTML = `<i data-lucide="${iconName}" class="${iconSize} ${iconColorClass} animate-pulse-fast"></i>`;
+      
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>
